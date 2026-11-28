@@ -19,7 +19,8 @@ SRC_URI     =  "file://vendor/qcom/opensource/touch-drivers/"
 SRC_URI    +=  "file://start_touch_le"
 SRC_URI    +=  "file://touch.service"
 SRC_URI    +=  "file://touch_load.conf"
-SRC_URI    +=  "file://vendor/qcom/proprietary/ts_firmware-noship/canoe/st_fts.ftb"
+SRC_URI    +=  "file://99-weston-touch.rules"
+SRC_URI    +=  "file://wl-output-name"
 
 S = "${WORKDIR}/vendor/qcom/opensource/touch-drivers"
 
@@ -104,10 +105,6 @@ do_install() {
       if ${@bb.utils.contains_any('MACHINE', 'trustedvm-malabar', 'false','true', d)}; then
            cp -rp ${WORKDIR}/vendor/qcom/opensource/touch-drivers/st_fts.ko ${D}${libdir}/modules/st_fts.ko
            chown 0:0 ${D}${libdir}/modules/st_fts.ko
-
-           install -d ${D}${nonarch_base_libdir}/firmware/
-           install -m 0644 ${WORKDIR}/vendor/qcom/proprietary/ts_firmware-noship/canoe/st_fts.ftb \
-               ${D}${nonarch_base_libdir}/firmware/st_fts.ftb
       fi
 
       cp -rp ${WORKDIR}/vendor/qcom/opensource/touch-drivers/goodix_ts.ko ${D}${libdir}/modules/goodix_ts.ko
@@ -117,6 +114,11 @@ do_install() {
       if ${@bb.utils.contains_any('BASEMACHINE', 'trustedvm-v5 pebble', 'true','false', d)}; then
           cp -rp ${WORKDIR}/vendor/qcom/opensource/touch-drivers/synaptics_tcm2_ts.ko ${D}${libdir}/modules/synaptics_tcm2_ts.ko
           chown 0:0 ${D}${libdir}/modules/synaptics_tcm2_ts.ko
+      fi
+
+      if ${@bb.utils.contains_any('BASEMACHINE', 'pebble', 'true','false', d)}; then
+          cp -rp ${WORKDIR}/vendor/qcom/opensource/touch-drivers/hynitron_touch.ko ${D}${libdir}/modules/hynitron_touch.ko
+          chown 0:0 ${D}${libdir}/modules/hynitron_touch.ko
       fi
 
       if ${@bb.utils.contains_any('MACHINE', 'trustedvm-v4 alor pebble', 'false','true', d)}; then
@@ -129,6 +131,11 @@ do_install() {
       if ${@bb.utils.contains_any('BASEMACHINE', 'alor pebble', 'true','false', d)}; then
           ln -sf ${systemd_unitdir}/system/touch.service ${D}${systemd_unitdir}/system/multi-user.target.wants/touch.service
       fi
+
+      if ${@bb.utils.contains_any('BASEMACHINE', 'pebble', 'true','false', d)}; then
+          install -m 0644 ${WORKDIR}/99-weston-touch.rules -D ${D}${sysconfdir}/udev/rules.d/99-weston-touch.rules
+          install -m 0755 ${WORKDIR}/wl-output-name -D ${D}${sysconfdir}/udev/scripts/wl-output-name
+      fi
 }
 
 python () {
@@ -140,6 +147,5 @@ FILES:${PN} += "${sysconfdir}/*"
 FILES:${PN} += "${sbindir}/initscripts/start_touch_le"
 FILES:${PN} += "${systemd_unitdir}/system/touch.service"
 FILES:${PN} += "${systemd_unitdir}/system/multi-user.target.wants/touch.service"
-FILES:${PN} += "${nonarch_base_libdir}/firmware/*"
 
 RM_WORK_EXCLUDE += "${PN}"
