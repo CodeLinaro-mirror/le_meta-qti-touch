@@ -1,10 +1,12 @@
 # Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# Bind each touchscreen to its display output for weston (single seat).
+# Bind each touchscreen to its display output for weston.
 #
-# Both touch devices stay in seat0 and share one weston_touch focus, so the
-# two screens must not be touched at the same time.
+# The secondary touch is moved to its own logical seat (WL_SEAT) so each
+# screen has its own weston_touch focus and both can be touched at once.
+# Clients see two wl_seat globals and must handle touch from both.
+# Use WL_SEAT, not ID_SEAT: weston only takes devices from physical seat0.
 #
 # WL_OUTPUT must match the SDM head name "<DSI-1|DSI-2>-<display_id>", see
 # "display_id:%d and connector name:%s" in the weston log.
@@ -26,3 +28,6 @@ SUBSYSTEM=="input", KERNEL=="event[0-9]*", ACTION!="remove", ATTRS{name}=="hyn_t
 
 # 3. Override the fallback only if the lookup returned a value.
 SUBSYSTEM=="input", KERNEL=="event[0-9]*", ENV{WL_OUTPUT_SYSFS}=="?*", ENV{WL_OUTPUT}="$env{WL_OUTPUT_SYSFS}"
+
+# 4. Secondary touch in its own logical seat; primary touch and keys stay in "default".
+SUBSYSTEM=="input", KERNEL=="event[0-9]*", ATTRS{name}=="hyn_ts", ENV{WL_SEAT}="seat-dsi2"
