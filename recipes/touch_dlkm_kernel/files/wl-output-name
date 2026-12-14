@@ -1,0 +1,33 @@
+#!/bin/sh
+# Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Print WL_OUTPUT_SYSFS=<SDM head name> for a DSI connector, for udev
+# IMPORT{program}. 99-weston-touch.rules copies it to WL_OUTPUT if non-empty.
+#
+# SDM names weston heads "<DSI-1|DSI-2>-<display_id>", where display_id is
+# (1 << core_id) << 24 | DRM connector object id (core 0 here). The object id
+# can change when the kernel/DT changes, so read it from sysfs at boot.
+#
+# Usage: wl-output-name <DSI-1|DSI-2>
+
+conn="$1"
+[ -n "$conn" ] || exit 1
+
+# The touch driver may probe before the display driver registers connectors;
+# retry briefly so the udev worker is not blocked for long.
+for i in 1 2 3; do
+	for f in /sys/class/drm/card*-"$conn"/connector_id; do
+		[ -r "$f" ] || continue
+		id=$(cat "$f") || continue
+		# Reject empty or non-numeric ids so the rules keep the fallback.
+		case "$id" in
+		''|*[!0-9]*) continue ;;
+		esac
+		echo "WL_OUTPUT_SYSFS=$conn-$((0x1000000 + id))"
+		exit 0
+	done
+	sleep 0.1
+done
+
+exit 1

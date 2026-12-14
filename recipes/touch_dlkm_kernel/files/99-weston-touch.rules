@@ -1,0 +1,28 @@
+# Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Bind each touchscreen to its display output for weston (single seat).
+#
+# Both touch devices stay in seat0 and share one weston_touch focus, so the
+# two screens must not be touched at the same time.
+#
+# WL_OUTPUT must match the SDM head name "<DSI-1|DSI-2>-<display_id>", see
+# "display_id:%d and connector name:%s" in the weston log.
+#
+# udev evaluates IMPORT{program} before ENV assignments on the same line and
+# drops the whole line if the program fails, so the fixed fallback, the
+# sysfs lookup and the override are kept on separate lines.
+
+# 1. Fallback: fixed head names.
+# fts (SPI) -> primary screen
+SUBSYSTEM=="input", KERNEL=="event[0-9]*", ATTRS{name}=="fts", ENV{WL_OUTPUT}="DSI-1-16777287"
+# hyn_ts (I2C) -> secondary 480x480 screen
+SUBSYSTEM=="input", KERNEL=="event[0-9]*", ATTRS{name}=="hyn_ts", ENV{WL_OUTPUT}="DSI-2-16777307"
+
+# 2. Build the current head name from /sys/class/drm/card*-DSI-N/connector_id.
+# Skipped on remove: weston only reads WL_OUTPUT when the device is added.
+SUBSYSTEM=="input", KERNEL=="event[0-9]*", ACTION!="remove", ATTRS{name}=="fts", IMPORT{program}="/etc/udev/scripts/wl-output-name DSI-1"
+SUBSYSTEM=="input", KERNEL=="event[0-9]*", ACTION!="remove", ATTRS{name}=="hyn_ts", IMPORT{program}="/etc/udev/scripts/wl-output-name DSI-2"
+
+# 3. Override the fallback only if the lookup returned a value.
+SUBSYSTEM=="input", KERNEL=="event[0-9]*", ENV{WL_OUTPUT_SYSFS}=="?*", ENV{WL_OUTPUT}="$env{WL_OUTPUT_SYSFS}"

@@ -19,6 +19,8 @@ SRC_URI     =  "file://vendor/qcom/opensource/touch-drivers/"
 SRC_URI    +=  "file://start_touch_le"
 SRC_URI    +=  "file://touch.service"
 SRC_URI    +=  "file://touch_load.conf"
+SRC_URI    +=  "file://99-weston-touch.rules"
+SRC_URI    +=  "file://wl-output-name"
 
 S = "${WORKDIR}/vendor/qcom/opensource/touch-drivers"
 
@@ -128,6 +130,11 @@ do_install() {
       install -m 0755 ${WORKDIR}/touch_load.conf -D ${D}${sysconfdir}/modules-load.d/touch_load.conf
       if ${@bb.utils.contains_any('BASEMACHINE', 'alor pebble', 'true','false', d)}; then
           ln -sf ${systemd_unitdir}/system/touch.service ${D}${systemd_unitdir}/system/multi-user.target.wants/touch.service
+      fi
+
+      if ${@bb.utils.contains_any('BASEMACHINE', 'pebble', 'true','false', d)}; then
+          install -m 0644 ${WORKDIR}/99-weston-touch.rules -D ${D}${sysconfdir}/udev/rules.d/99-weston-touch.rules
+          install -m 0755 ${WORKDIR}/wl-output-name -D ${D}${sysconfdir}/udev/scripts/wl-output-name
       fi
 }
 
